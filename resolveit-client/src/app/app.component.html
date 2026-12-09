@@ -1,0 +1,400 @@
+﻿<div class="app-layout">
+
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-icon">R</div>
+      <div>
+        <h2>ResolveIT</h2>
+        <span>IT Service Management</span>
+      </div>
+    </div>
+
+    <p class="nav-label">WORKSPACE</p>
+
+    <nav>
+      <button class="nav-item active" (click)="showOverview()">
+        Overview
+      </button>
+
+      <button class="nav-item" (click)="showAllTickets()">
+        All Tickets
+      </button>
+
+      <button class="nav-item" (click)="openCreateModal()">
+        Create Ticket
+      </button>
+    </nav>
+
+    <div class="sidebar-footer">
+      <span class="online-dot"></span>
+      Service Desk Workspace
+      <small>ResolveIT v1.0</small>
+    </div>
+  </aside>
+
+  <main class="main-content">
+
+    <header class="topbar">
+      <span>Workspace / Overview</span>
+
+      <div class="user-profile">
+        <div class="avatar">IT</div>
+        <div>
+          <strong>IT Support</strong>
+          <small>Service Desk</small>
+        </div>
+      </div>
+    </header>
+
+    <div class="dashboard">
+
+      <section class="page-heading">
+        <div>
+          <p class="eyebrow">SERVICE MANAGEMENT</p>
+          <h1>Service Desk Overview</h1>
+          <p>Monitor, manage and resolve IT support incidents.</p>
+        </div>
+
+        <button class="btn-primary" (click)="openCreateModal()">
+          + New Ticket
+        </button>
+      </section>
+
+      <div class="alert success" *ngIf="successMessage">
+        {{ successMessage }}
+      </div>
+
+      <div class="alert error" *ngIf="errorMessage && !showModal">
+        {{ errorMessage }}
+      </div>
+
+      <section class="stats-grid">
+
+        <div class="stat-card">
+          <span>Total Tickets</span>
+          <h2>{{ stats.total }}</h2>
+          <small>All reported incidents</small>
+        </div>
+
+        <div class="stat-card open-card">
+          <span>Open Tickets</span>
+          <h2>{{ stats.open }}</h2>
+          <small>Awaiting attention</small>
+        </div>
+
+        <div class="stat-card progress-card">
+          <span>In Progress</span>
+          <h2>{{ stats.inProgress }}</h2>
+          <small>Currently being handled</small>
+        </div>
+
+        <div class="stat-card resolved-card">
+          <span>Resolved</span>
+          <h2>{{ stats.resolved }}</h2>
+          <small>Successfully resolved</small>
+        </div>
+
+        <div class="stat-card closed-card">
+          <span>Closed</span>
+          <h2>{{ stats.closed }}</h2>
+          <small>Completed tickets</small>
+        </div>
+
+        <div class="stat-card critical-card">
+          <span>Critical Tickets</span>
+          <h2>{{ stats.critical }}</h2>
+          <small>Critical priority incidents</small>
+        </div>
+
+      </section>
+
+      <section class="tickets-panel" id="tickets-panel">
+
+        <div class="panel-heading">
+          <div>
+            <h2>Support Tickets</h2>
+            <p>Manage and track reported IT incidents.</p>
+          </div>
+
+          <button class="btn-secondary" (click)="refreshDashboard()">
+            Refresh
+          </button>
+        </div>
+
+        <div class="filters">
+
+          <input
+            type="text"
+            placeholder="Search tickets..."
+            [(ngModel)]="searchTerm"
+            aria-label="Search tickets"
+          />
+
+          <select [(ngModel)]="statusFilter" aria-label="Filter by status">
+            <option value="All">All Statuses</option>
+            <option *ngFor="let status of statuses" [value]="status">
+              {{ status }}
+            </option>
+          </select>
+
+          <select [(ngModel)]="priorityFilter" aria-label="Filter by priority">
+            <option value="All">All Priorities</option>
+            <option *ngFor="let priority of priorities" [value]="priority">
+              {{ priority }}
+            </option>
+          </select>
+
+          <button class="btn-secondary" (click)="clearFilters()">
+            Clear Filters
+          </button>
+
+        </div>
+
+        <div class="loading-state" *ngIf="loading">
+          Loading tickets...
+        </div>
+
+        <div class="table-container" *ngIf="!loading">
+
+          <table>
+
+            <thead>
+              <tr>
+                <th>Ticket ID</th>
+                <th>Subject</th>
+                <th>Category</th>
+                <th>Priority</th>
+                <th>Status</th>
+                <th>Assigned To</th>
+                <th>Created</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+
+            <tbody>
+
+              <tr *ngFor="let ticket of filteredTickets">
+
+                <td class="ticket-id">
+                  #{{ ticket.id }}
+                </td>
+
+                <td>
+                  <div class="ticket-title">{{ ticket.title }}</div>
+                  <small>{{ ticket.reportedBy }}</small>
+                </td>
+
+                <td>{{ ticket.category }}</td>
+
+                <td>
+                  <span
+                    class="badge"
+                    [ngClass]="getBadgeClass(ticket.priority)">
+                    {{ ticket.priority }}
+                  </span>
+                </td>
+
+                <td>
+                  <span
+                    class="badge"
+                    [ngClass]="getBadgeClass(ticket.status)">
+                    {{ ticket.status }}
+                  </span>
+                </td>
+
+                <td>{{ ticket.assignedTo || 'Unassigned' }}</td>
+
+                <td>{{ ticket.createdAt | date:'dd MMM yyyy' }}</td>
+
+                <td>
+                  <div class="actions">
+
+                    <button
+                      class="btn-edit"
+                      (click)="openEditModal(ticket)">
+                      Edit
+                    </button>
+
+                    <button
+                      class="btn-delete"
+                      (click)="deleteTicket(ticket)">
+                      Delete
+                    </button>
+
+                  </div>
+                </td>
+
+              </tr>
+
+              <tr *ngIf="filteredTickets.length === 0">
+                <td colspan="8">
+                  <div class="empty-state">
+                    <h3>No tickets found</h3>
+                    <p>Create a new ticket or adjust your filters.</p>
+                    <button
+                      class="btn-primary"
+                      (click)="openCreateModal()">
+                      + Create Ticket
+                    </button>
+                  </div>
+                </td>
+              </tr>
+
+            </tbody>
+
+          </table>
+
+        </div>
+
+        <div class="table-footer">
+          Showing {{ filteredTickets.length }} of {{ tickets.length }} tickets
+        </div>
+
+      </section>
+
+      <footer class="dashboard-footer">
+        ResolveIT &copy; 2026 | IT Service Management System
+      </footer>
+
+    </div>
+
+  </main>
+
+</div>
+
+<div class="modal-overlay" *ngIf="showModal">
+
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+
+    <div class="modal-header">
+
+      <div>
+        <h2 id="modal-title">{{ isEditing ? 'Edit Ticket' : 'Create New Ticket' }}</h2>
+        <p>{{ isEditing ? 'Update incident details.' : 'Report a new IT support incident.' }}</p>
+      </div>
+
+      <button class="close-button" aria-label="Close dialog" (click)="closeModal()">
+        &times;
+      </button>
+
+    </div>
+
+    <div class="alert error" *ngIf="errorMessage">
+      {{ errorMessage }}
+    </div>
+
+    <form (ngSubmit)="saveTicket()">
+
+      <div class="form-group">
+        <label for="title">Ticket Title *</label>
+        <input
+          id="title"
+          type="text"
+          name="title"
+          [(ngModel)]="ticketForm.title"
+          placeholder="Enter a brief incident title"
+          maxlength="150"
+          required
+        />
+      </div>
+
+      <div class="form-group">
+        <label for="description">Description *</label>
+        <textarea
+          id="description"
+          name="description"
+          [(ngModel)]="ticketForm.description"
+          placeholder="Describe the issue in detail..."
+          rows="4"
+          maxlength="2000"
+          required>
+        </textarea>
+      </div>
+
+      <div class="form-row">
+
+        <div class="form-group">
+          <label for="category">Category</label>
+          <select id="category" name="category" [(ngModel)]="ticketForm.category">
+            <option *ngFor="let category of categories" [value]="category">
+              {{ category }}
+            </option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="priority">Priority</label>
+          <select id="priority" name="priority" [(ngModel)]="ticketForm.priority">
+            <option *ngFor="let priority of priorities" [value]="priority">
+              {{ priority }}
+            </option>
+          </select>
+        </div>
+
+      </div>
+
+      <div class="form-group" *ngIf="isEditing">
+        <label for="status">Status</label>
+        <select id="status" name="status" [(ngModel)]="ticketForm.status">
+          <option *ngFor="let status of statuses" [value]="status">
+            {{ status }}
+          </option>
+        </select>
+      </div>
+
+      <div class="form-row">
+
+        <div class="form-group">
+          <label for="reportedBy">Reported By *</label>
+          <input
+            id="reportedBy"
+            type="text"
+            name="reportedBy"
+            [(ngModel)]="ticketForm.reportedBy"
+            placeholder="Employee name"
+            maxlength="100"
+            required
+          />
+        </div>
+
+        <div class="form-group">
+          <label for="assignedTo">Assigned To</label>
+
+          <select
+            id="assignedTo"
+            name="assignedTo"
+            [(ngModel)]="ticketForm.assignedTo">
+
+            <option value="">Unassigned</option>
+
+            <option
+              *ngFor="let technician of technicians"
+              [value]="technician">
+              {{ technician }}
+            </option>
+
+          </select>
+        </div>
+
+      </div>
+
+      <div class="modal-footer">
+
+        <button
+          type="button"
+          class="btn-secondary"
+          (click)="closeModal()">
+          Cancel
+        </button>
+
+        <button type="submit" class="btn-primary">
+          {{ isEditing ? 'Save Changes' : 'Create Ticket' }}
+        </button>
+
+      </div>
+
+    </form>
+
+  </div>
+
+</div>

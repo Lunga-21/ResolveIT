@@ -1,0 +1,35 @@
+﻿# .NET
+**/bin/
+**/obj/
+.vs/
+*.user
+*.suo
+
+# Angular
+**/node_modules/
+**/dist/
+**/.angular/
+**/coverage/
+
+# IDE
+.vscode/
+.idea/
+
+# Environment and secrets
+.env
+.env.*
+**/appsettings.Local.json
+**/secrets.json
+*.pfx
+
+# Database
+*.mdf
+*.ldf
+*.bak
+
+# Logs
+*.log
+
+# Operating system
+.DS_Store
+Thumbs.db
